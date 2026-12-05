@@ -19,8 +19,11 @@ import (
 	"fmt"
 	"slices"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	workflowacl "github.com/dapr/dapr/pkg/acl/workflow"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/common"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/orchestrator/dedup"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/orchestrator/signing"
@@ -53,6 +56,12 @@ type completionSender struct {
 	instanceID        string
 	parentExecutionID string
 	appID             string
+	// callerAppID is the app the request came from, as authenticated by the
+	// sidecar that received it; empty for a call from this app.
+	callerAppID string
+	// namedAppID is the app the sender named as its own, unverified; set by
+	// a parent terminating its children.
+	namedAppID string
 }
 
 // admitOutcome is the completion-admission decision for an inbound event.
@@ -80,6 +89,15 @@ type admission struct {
 // no I/O and mutates nothing. canFold is the WorkflowsFastPath
 // AddWorkflowEvent entry and alone may yield admitFold.
 func (o *orchestrator) classifyEvent(e *backend.HistoryEvent, state *wfenginestate.State, sender completionSender, canFold bool) admission {
+	// Any app in the namespace can reach AddWorkflowEvent, with or without
+	// an access policy. Only the event types a peer legitimately delivers
+	// are admitted: everything else (ExecutionCompleted, TaskScheduled,
+	// TimerFired, ...) is written by this workflow's own turn, and accepting
+	// one from the wire would let a sender author the instance's history.
+	if !isDeliverableEvent(e) {
+		return admission{err: status.Errorf(codes.InvalidArgument, "workflow actor '%s': event type %T cannot be delivered to a workflow", o.actorID, e.GetEventType())}
+	}
+
 	if state == nil {
 		log.Errorf("Workflow actor '%s': cannot add event to workflow as state has been purged. Ignoring event.", o.actorID)
 		return admission{err: api.ErrInstanceNotFound}
@@ -110,12 +128,20 @@ func (o *orchestrator) classifyEvent(e *backend.HistoryEvent, state *wfenginesta
 		return admission{err: api.ErrStalled}
 	}
 
+	// A parent terminating its children names itself. An instance recorded as
+	// a child in the sender's history which is not its child (a rerun copies
+	// child IDs its caller chose) is left alone.
+	if e.GetExecutionTerminated() != nil && sender.instanceID != "" &&
+		!o.isParent(state, sender.instanceID, o.senderAppID(sender.callerAppID, sender.namedAppID)) {
+		log.Warnf("Workflow actor '%s': ignoring terminate from workflow '%s', which is not its parent", o.actorID, sender.instanceID)
+		return admission{reason: "the sender is not its parent"}
+	}
+
 	// A child re-sends its completion on stray fires and after failures, and
 	// task ids restart on ContinueAsNew: a completion for task N from any
 	// instance other than the child this generation created for N, or from a
 	// child or activity a different execution created or dispatched, is a
 	// straggler from a previous generation and is acked without effect.
-<<<<<<< HEAD
 	if sender.instanceID != "" {
 		if created := childCreatedFor(state.History, e); created != nil && created.GetInstanceId() != sender.instanceID {
 			return admission{reason: "the task's current child is '" + created.GetInstanceId() + "'"}
@@ -125,10 +151,6 @@ func (o *orchestrator) classifyEvent(e *backend.HistoryEvent, state *wfenginesta
 		if cur := o.getExecutionStartedEvent(state).GetWorkflowInstance().GetExecutionId().GetValue(); cur != "" && cur != sender.parentExecutionID {
 			return admission{reason: "it was created or dispatched under another execution"}
 		}
-=======
-	if reason := o.stragglerReason(state, e, sender); reason != "" {
-		return ackDropped(reason, false)
->>>>>>> upstream/release-1.18
 	}
 
 	// Fold only sender-retried ACTIVITY completions against a healthy,
@@ -242,7 +264,7 @@ func (o *orchestrator) admitEvent(ctx context.Context, e *backend.HistoryEvent, 
 		// after confirming the cache it was judged on is current: a child
 		// clears its pending notification on this ack.
 		if !fresh {
-			if err := o.confirmCachedState(ctx, state); err != nil {
+			if err = o.confirmCachedState(ctx, state); err != nil {
 				return nil, err
 			}
 		}
@@ -259,19 +281,21 @@ func (o *orchestrator) admitEvent(ctx context.Context, e *backend.HistoryEvent, 
 		return nil, nil
 	}
 	if a.outcome == admitDuplicate {
-		if err := o.driveNewEvent(ctx, e, state); err != nil {
+		if err = o.driveNewEvent(ctx, e, state); err != nil {
 			return nil, err
 		}
 		return a.pending, nil
 	}
 
-	if e.GetTaskCompleted() != nil || e.GetTaskFailed() != nil {
-		o.activityResultAwaited.CompareAndSwap(true, false)
-	}
-
 	// Absorbs the signer cert into state; the inbox save or the folding
 	// turn's commit persists it alongside the event.
-	if err := o.verifyAndAbsorbAttestation(ctx, state, e); err != nil {
+	err = o.verifyAndAbsorbAttestation(ctx, state, e)
+	// As above, a result attested by the wrong app is forged and keeps the
+	// guard.
+	if !errors.Is(err, signing.ErrSignerNotDispatchTarget) && (e.GetTaskCompleted() != nil || e.GetTaskFailed() != nil) {
+		o.activityResultAwaited.CompareAndSwap(true, false)
+	}
+	if err != nil {
 		return nil, err
 	}
 
@@ -375,6 +399,9 @@ func (o *orchestrator) verifyAndAbsorbAttestation(ctx context.Context, state *wf
 			return wferrors.NewRecoverable(fmt.Errorf("task %d (%s): %w", taskID, fverr, common.ErrSchedulingNotDurable))
 		}
 		log.Warnf("Workflow actor '%s': dropping completion with no matching scheduled task in signed history: %s", o.actorID, fverr)
+		if errors.Is(fverr, signing.ErrSignerNotDispatchTarget) {
+			return fmt.Errorf("%w: %w", signing.ErrSignerNotDispatchTarget, api.ErrInstanceNotFound)
+		}
 		return api.ErrInstanceNotFound
 	}
 
@@ -385,60 +412,25 @@ func (o *orchestrator) verifyAndAbsorbAttestation(ctx context.Context, state *wf
 	return api.ErrInstanceNotFound
 }
 
-<<<<<<< HEAD
-=======
-// stragglerReason reports why e, delivered by sender, is a straggler from
-// another child or a previous execution, or "" when it is not.
-func (o *orchestrator) stragglerReason(state *wfenginestate.State, e *backend.HistoryEvent, sender completionSender) string {
-	if sender.instanceID != "" {
-		if created := childCreatedFor(state.History, e); created != nil && created.GetInstanceId() != sender.instanceID {
-			return "the task's current child is '" + created.GetInstanceId() + "'"
-		}
+// isDeliverableEvent reports whether e is an event another party may deliver
+// to this workflow: a client operation (raise, terminate, suspend, resume),
+// an activity result or a child workflow result. Every other event type is
+// only ever produced by this workflow's own turn.
+func isDeliverableEvent(e *backend.HistoryEvent) bool {
+	switch e.GetEventType().(type) {
+	case *protos.HistoryEvent_EventRaised,
+		*protos.HistoryEvent_ExecutionTerminated,
+		*protos.HistoryEvent_ExecutionSuspended,
+		*protos.HistoryEvent_ExecutionResumed,
+		*protos.HistoryEvent_TaskCompleted,
+		*protos.HistoryEvent_TaskFailed,
+		*protos.HistoryEvent_ChildWorkflowInstanceCompleted,
+		*protos.HistoryEvent_ChildWorkflowInstanceFailed:
+		return true
 	}
-	if sender.parentExecutionID != "" {
-		if cur := o.getExecutionStartedEvent(state).GetWorkflowInstance().GetExecutionId().GetValue(); cur != "" && cur != sender.parentExecutionID {
-			return "it was created under a previous execution"
-		}
-	}
-	return ""
+	return false
 }
 
-// childCreatedFor returns the ChildWorkflowInstanceCreated event this
-// history holds for the task a child completion resolves, or nil.
-func childCreatedFor(history []*backend.HistoryEvent, e *backend.HistoryEvent) *protos.ChildWorkflowInstanceCreatedEvent {
-	var taskID int32
-	switch {
-	case e.GetChildWorkflowInstanceCompleted() != nil:
-		taskID = e.GetChildWorkflowInstanceCompleted().GetTaskScheduledId()
-	case e.GetChildWorkflowInstanceFailed() != nil:
-		taskID = e.GetChildWorkflowInstanceFailed().GetTaskScheduledId()
-	default:
-		return nil
-	}
-	for _, h := range history {
-		if c := h.GetChildWorkflowInstanceCreated(); c != nil && h.GetEventId() == taskID {
-			return c
-		}
-	}
-	return nil
-}
-
-// senderFromMetadata extracts the delivering child's identity from request
-// metadata; zero for senders that do not carry it.
-func senderFromMetadata(md map[string]*internalsv1pb.ListStringValue) completionSender {
-	first := func(key string) string {
-		if v, ok := md[key]; ok && len(v.GetValues()) > 0 {
-			return v.GetValues()[0]
-		}
-		return ""
-	}
-	return completionSender{
-		instanceID:        first(todo.MetadataSenderInstanceID),
-		parentExecutionID: first(todo.MetadataParentExecutionID),
-	}
-}
-
->>>>>>> upstream/release-1.18
 // activityResolution returns the task id and TaskExecutionId an activity
 // completion resolves; ok is false for every other event.
 func activityResolution(e *backend.HistoryEvent) (taskID int32, execID string, ok bool) {
@@ -517,5 +509,7 @@ func senderFromMetadata(md map[string]*internalsv1pb.ListStringValue) completion
 	return completionSender{
 		instanceID:        first(todo.MetadataSenderInstanceID),
 		parentExecutionID: first(todo.MetadataParentExecutionID),
+		callerAppID:       workflowacl.CallerAppID(md),
+		namedAppID:        namedAppID(md),
 	}
 }
