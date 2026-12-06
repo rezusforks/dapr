@@ -128,8 +128,11 @@ func (s *secret) ProcessResource(ctx context.Context, resource meta.Resource) (u
 // secret reads and decodes that failed. ProcessResource logs them and leaves
 // the value as it was, which its caller cannot tell from an empty secret.
 func (s *secret) ResolveResource(ctx context.Context, resource meta.Resource) (updated bool, secretStoreName string, err error) {
+<<<<<<< HEAD
 	ctx = s.withSVIDContext(ctx)
 
+=======
+>>>>>>> upstream/release-1.18
 	var errs []error
 
 	cache := map[string]secretstores.GetSecretResponse{}
@@ -221,6 +224,7 @@ func (s *secret) ResolveResource(ctx context.Context, resource meta.Resource) (u
 	}
 
 	return updated, "", errors.Join(errs...)
+<<<<<<< HEAD
 }
 
 // withSVIDContext attaches the workload's SPIFFE identity (X.509 and JWT SVID
@@ -232,6 +236,8 @@ func (s *secret) withSVIDContext(ctx context.Context) context.Context {
 	}
 
 	return s.security.WithSVIDContext(ctx)
+=======
+>>>>>>> upstream/release-1.18
 }
 
 func isEnvVarAllowed(key string) bool {

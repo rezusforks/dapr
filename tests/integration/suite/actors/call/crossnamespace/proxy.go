@@ -31,6 +31,10 @@ import (
 	"github.com/dapr/dapr/tests/integration/framework"
 	"github.com/dapr/dapr/tests/integration/framework/process/daprd"
 	"github.com/dapr/dapr/tests/integration/framework/process/http/app"
+<<<<<<< HEAD
+=======
+	"github.com/dapr/dapr/tests/integration/framework/process/placement"
+>>>>>>> upstream/release-1.18
 	"github.com/dapr/dapr/tests/integration/framework/process/scheduler"
 	"github.com/dapr/dapr/tests/integration/framework/process/sentry"
 	"github.com/dapr/dapr/tests/integration/suite"
@@ -59,16 +63,27 @@ func (c *crossnamespaceproxy) Setup(t *testing.T) []framework.Option {
 		}),
 	)
 	c.sentry = sentry.New(t)
+<<<<<<< HEAD
 	c.sched = scheduler.New(t,
 		scheduler.WithSentry(c.sentry),
 		scheduler.WithID("dapr-scheduler-server-0"),
 		scheduler.WithPlacementEnabled(true),
+=======
+	place := placement.New(t, placement.WithSentry(t, c.sentry))
+	c.sched = scheduler.New(t,
+		scheduler.WithSentry(c.sentry),
+		scheduler.WithID("dapr-scheduler-server-0"),
+>>>>>>> upstream/release-1.18
 	)
 	c.host = daprd.New(t,
 		daprd.WithSentry(t, c.sentry),
 		daprd.WithInMemoryActorStateStore("mystore"),
 		daprd.WithAppPort(actorApp.Port()),
 		daprd.WithScheduler(c.sched),
+<<<<<<< HEAD
+=======
+		daprd.WithPlacementAddresses(place.Address()),
+>>>>>>> upstream/release-1.18
 	)
 	c.attacker = daprd.New(t,
 		daprd.WithSentry(t, c.sentry),
@@ -76,7 +91,11 @@ func (c *crossnamespaceproxy) Setup(t *testing.T) []framework.Option {
 	)
 
 	return []framework.Option{
+<<<<<<< HEAD
 		framework.WithProcesses(actorApp, c.sentry, c.sched, c.host, c.attacker),
+=======
+		framework.WithProcesses(actorApp, c.sentry, place, c.sched, c.host, c.attacker),
+>>>>>>> upstream/release-1.18
 	}
 }
 
@@ -91,6 +110,9 @@ func (c *crossnamespaceproxy) Run(t *testing.T, ctx context.Context) {
 		internalv1pb.NewInternalInvokeRequest("foo").WithActor("mytype", "1"),
 	)
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "err: %v", err)
+<<<<<<< HEAD
 	require.ErrorContains(t, err, "the Dapr internal API cannot be called through the gRPC proxy")
+=======
+>>>>>>> upstream/release-1.18
 	assert.Zero(t, c.calls.Load())
 }

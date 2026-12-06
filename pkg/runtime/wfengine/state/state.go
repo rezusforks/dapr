@@ -182,7 +182,10 @@ type State struct {
 	signaturesAddedCount                    int
 	signaturesRemovedCount                  int
 	incomingHistoryChanged                  bool
+<<<<<<< HEAD
 	customStatusChanged                     bool
+=======
+>>>>>>> upstream/release-1.18
 
 	// Metadata-declared lengths are retained for force purge so missing
 	// indexed entries do not prevent deletion of the remaining entries.
@@ -998,7 +1001,10 @@ func loadWorkflowStateOnce(ctx context.Context, state state.Interface, actorID s
 	wState.externalSigningCertificateLength = extSigningCertLen
 	wState.signatureLength = signatureLen
 
+<<<<<<< HEAD
 	wState.Ordering = metadata.GetOrdering()
+=======
+>>>>>>> upstream/release-1.18
 	// Capture the metadata ETag for optimistic-concurrency on the next save.
 	// nil here just means the store didn't return one for this row, which is
 	// also fine: the next save will fall through to a blind upsert.

@@ -15,7 +15,13 @@ package accesspolicy
 
 import (
 	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/builtin"
+<<<<<<< HEAD
 	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/forged"
 	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/replace"
 	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/requires"
+=======
+	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/crossns"
+	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/forged"
+	_ "github.com/dapr/dapr/tests/integration/suite/daprd/workflow/accesspolicy/replace"
+>>>>>>> upstream/release-1.18
 )

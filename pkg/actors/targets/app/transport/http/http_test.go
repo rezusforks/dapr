@@ -186,10 +186,17 @@ func TestInvalidActorIDNeverReachesApp(t *testing.T) {
 		_, err := tp.Invoke(t.Context(), internalv1pb.NewInternalInvokeRequest("doSomething").WithActor("myactortype", id))
 		assert.Equal(t, codes.InvalidArgument, status.Code(err), "invoke id %q: %v", id, err)
 
+<<<<<<< HEAD
 		err = tp.InvokeReminder(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "r"}, nil)
 		assert.Equal(t, codes.InvalidArgument, status.Code(err), "reminder id %q: %v", id, err)
 
 		err = tp.InvokeTimer(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "t"}, nil)
+=======
+		err = tp.InvokeReminder(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "r"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err), "reminder id %q: %v", id, err)
+
+		err = tp.InvokeTimer(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "t"})
+>>>>>>> upstream/release-1.18
 		assert.Equal(t, codes.InvalidArgument, status.Code(err), "timer id %q: %v", id, err)
 
 		err = tp.Deactivate(t.Context(), "myactortype", id)
@@ -221,8 +228,13 @@ func TestValidActorIDReachesAppUnchanged(t *testing.T) {
 
 		_, err := tp.Invoke(t.Context(), internalv1pb.NewInternalInvokeRequest("doSomething").WithActor("myactortype", id))
 		require.NoError(t, err, "invoke id %q", id)
+<<<<<<< HEAD
 		require.NoError(t, tp.InvokeReminder(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "r"}, nil), "reminder id %q", id)
 		require.NoError(t, tp.InvokeTimer(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "t"}, nil), "timer id %q", id)
+=======
+		require.NoError(t, tp.InvokeReminder(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "r"}), "reminder id %q", id)
+		require.NoError(t, tp.InvokeTimer(t.Context(), &api.Reminder{ActorType: "myactortype", ActorID: id, Name: "t"}), "timer id %q", id)
+>>>>>>> upstream/release-1.18
 		require.NoError(t, tp.Deactivate(t.Context(), "myactortype", id), "deactivate id %q", id)
 
 		assert.Equal(t, []string{

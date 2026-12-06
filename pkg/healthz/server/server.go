@@ -122,8 +122,20 @@ func (s *Server) Start(ctx context.Context) error {
 		// nop
 	}
 	s.log.Info("Healthz server is shutting down")
+<<<<<<< HEAD
 	// Health checks have nothing worth draining, and clients control how long
 	// their requests stay in flight, so close instead of waiting on them.
 	err = srv.Close()
+=======
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+	defer cancel()
+	err = srv.Shutdown(shutdownCtx)
+	if err != nil {
+		// Clients control how long their requests stay in flight, so they must
+		// not be able to make shutdown fail. Close what is left and carry on.
+		s.log.Warnf("Healthz server did not shut down gracefully, closing remaining connections: %v", err)
+		err = srv.Close()
+	}
+>>>>>>> upstream/release-1.18
 	return errors.Join(err, <-serveErr)
 }

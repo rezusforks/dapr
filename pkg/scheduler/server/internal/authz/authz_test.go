@@ -24,7 +24,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 
+<<<<<<< HEAD
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/common"
+=======
+>>>>>>> upstream/release-1.18
 	commonv1pb "github.com/dapr/dapr/pkg/proto/common/v1"
 	schedulerv1pb "github.com/dapr/dapr/pkg/proto/scheduler/v1"
 	"github.com/dapr/dapr/pkg/security/fake"
@@ -431,7 +434,11 @@ func Test_Job(t *testing.T) {
 		},
 		"one shot activity result with retry forever on other app workflow is allowed": {
 			req: scheduleJob("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow"), &schedulerv1pb.Job{
+<<<<<<< HEAD
 				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(common.RetryBackoffBase, nil),
+=======
+				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(minActivityResultRetryInterval, nil),
+>>>>>>> upstream/release-1.18
 			}),
 		},
 		"one shot activity result with drop policy on other app workflow is allowed": {
@@ -461,7 +468,11 @@ func Test_Job(t *testing.T) {
 		},
 		"activity result retried below the backoff base on other app workflow is denied": {
 			req: scheduleJob("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow"), &schedulerv1pb.Job{
+<<<<<<< HEAD
 				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(common.RetryBackoffBase-time.Millisecond, ptr.Of(uint32(3))),
+=======
+				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(minActivityResultRetryInterval-time.Millisecond, ptr.Of(uint32(3))),
+>>>>>>> upstream/release-1.18
 			}),
 			expCode: ptr.Of(codes.PermissionDenied),
 		},

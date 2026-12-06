@@ -114,11 +114,26 @@ type Options struct {
 // sub-processors retain their internal mutexes to guard those concurrent
 // read callers from concurrent lifecycle writes.
 type Processor struct {
+<<<<<<< HEAD
 	appID     string
 	compStore *compstore.ComponentStore
 	meta      *meta.Meta
 	security  security.Handler
 	reporter  registry.Reporter
+=======
+	appID           string
+	compStore       *compstore.ComponentStore
+	meta            *meta.Meta
+	managers        map[components.Category]manager
+	state           StateManager
+	secret          SecretManager
+	binding         BindingManager
+	workflowBackend WorkflowBackendManager
+	security        security.Handler
+	subscriber      *subscriber.Subscriber
+	reporter        registry.Reporter
+	resiliency      resiliency.Provider
+>>>>>>> upstream/release-1.18
 
 	// actors is notified of actor state store changes by the hot reload
 	// reconciler. May be nil in tests.
@@ -280,6 +295,7 @@ func New(opts Options) *Processor {
 		reporter = opts.Reporter
 	}
 
+<<<<<<< HEAD
 	p := &Processor{
 		appID:          opts.ID,
 		kubernetesMode: opts.Mode == modes.KubernetesMode,
@@ -305,6 +321,63 @@ func New(opts Options) *Processor {
 			components.CategorySearch:         searchProc,
 			components.CategoryVector:         vectorProc,
 			components.CategoryBinaryStore:    binStoreProc,
+=======
+	return &Processor{
+		appID:                      opts.ID,
+		kubernetesMode:             opts.Mode == modes.KubernetesMode,
+		pendingHTTPEndpoints:       make(chan httpendpointsapi.HTTPEndpoint),
+		pendingMCPServers:          make(chan mcpserverapi.MCPServer),
+		pendingComponents:          make(chan componentsapi.Component),
+		pendingComponentDependents: make(map[string][]componentsapi.Component),
+		subErrCh:                   make(chan error),
+		closedCh:                   make(chan struct{}),
+		compStore:                  opts.ComponentStore,
+		meta:                       opts.Meta,
+		state:                      state,
+		binding:                    binding,
+		secret:                     secret,
+		security:                   opts.Security,
+		subscriber:                 subscriber,
+		reporter:                   reporter,
+		resiliency:                 opts.Resiliency,
+		actors:                     opts.Actors,
+		managers: map[components.Category]manager{
+			components.CategoryBindings: binding,
+			components.CategoryConfiguration: configuration.New(configuration.Options{
+				Registry:       opts.Registry.Configurations(),
+				ComponentStore: opts.ComponentStore,
+				Meta:           opts.Meta,
+			}),
+			components.CategoryCryptoProvider: crypto.New(crypto.Options{
+				Registry:       opts.Registry.Crypto(),
+				ComponentStore: opts.ComponentStore,
+				Meta:           opts.Meta,
+			}),
+			components.CategoryLock: lock.New(lock.Options{
+				Registry:       opts.Registry.Locks(),
+				ComponentStore: opts.ComponentStore,
+				Meta:           opts.Meta,
+			}),
+			components.CategoryPubSub: pubsub.New(pubsub.Options{
+				AppID:          opts.ID,
+				Registry:       opts.Registry.PubSubs(),
+				Meta:           opts.Meta,
+				ComponentStore: opts.ComponentStore,
+				Subscriber:     subscriber,
+			}),
+			components.CategorySecretStore: secret,
+			components.CategoryStateStore:  state,
+			components.CategoryMiddleware: middleware.New(middleware.Options{
+				Meta:         opts.Meta,
+				RegistryHTTP: opts.Registry.HTTPMiddlewares(),
+				HTTP:         opts.MiddlewareHTTP,
+			}),
+			components.CategoryConversation: conversation.New(conversation.Options{
+				Meta:     opts.Meta,
+				Registry: opts.Registry.Conversations(),
+				Store:    opts.ComponentStore,
+			}),
+>>>>>>> upstream/release-1.18
 		},
 	}
 

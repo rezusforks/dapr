@@ -14,7 +14,10 @@ limitations under the License.
 package orchestrator
 
 import (
+<<<<<<< HEAD
 	"bytes"
+=======
+>>>>>>> upstream/release-1.18
 	"cmp"
 	"context"
 	"errors"
@@ -95,8 +98,31 @@ func (o *orchestrator) runWorkflow(ctx context.Context, reminder *actorapi.Remin
 	// carrying the ExecutionTerminated event as data (see terminateChildren).
 	// Feed it into the inbox like a fired timer; if the workflow is already
 	// terminal the redelivery is skipped and the reminder deleted.
+<<<<<<< HEAD
 	if done, c, cerr := o.injectCascadeTerminateEvent(reminder, state); done {
 		return c, cerr
+=======
+	if reminder.Name == reminderCascadeTerminate && !runtimestate.IsCompleted(o.rstate) {
+		var cascadeEvent backend.HistoryEvent
+		if err = reminder.Data.UnmarshalTo(&cascadeEvent); err != nil {
+			return todo.RunCompletedTrue, err
+		}
+		// Validate the event type. A crafted reminder could contain arbitrary
+		// event types to inject into the inbox.
+		if cascadeEvent.GetExecutionTerminated() == nil {
+			return todo.RunCompletedTrue, fmt.Errorf("workflow actor '%s': cascade-terminate reminder contains non-ExecutionTerminated event type %T", o.actorID, cascadeEvent.GetEventType())
+		}
+		// Only a child workflow is terminated by its parent, and this reminder
+		// only comes from a parent on this app. An instance recorded as a
+		// child in another workflow's history without being one (a rerun
+		// copies child IDs its caller chose) is left alone.
+		if parent := o.getExecutionStartedEvent(state).GetParentInstance(); parent == nil || cmp.Or(parent.GetAppID(), o.appID) != o.appID {
+			log.Warnf("Workflow actor '%s': dropping cascade-terminate reminder: not a child workflow of this app", o.actorID)
+			return todo.RunCompletedTrue, nil
+		}
+		cascadeEvent.Timestamp = timestamppb.Now()
+		state.Inbox = append(state.Inbox, &cascadeEvent)
+>>>>>>> upstream/release-1.18
 	}
 
 	state, emptyDone, emptyCompleted, emptyErr := o.handleEmptyInbox(ctx, reminder, state, fresh)

@@ -222,6 +222,7 @@ func (s *Subscriber) ReceiveBulkEventIDs(t *testing.T, ctx context.Context) []st
 	return ids
 }
 
+<<<<<<< HEAD
 func bulkEntryIDs(env *pubsub.BulkSubscribeEnvelope) []string {
 	ids := make([]string, len(env.Entries))
 	for i, entry := range env.Entries {
@@ -230,6 +231,8 @@ func bulkEntryIDs(env *pubsub.BulkSubscribeEnvelope) []string {
 	return ids
 }
 
+=======
+>>>>>>> upstream/release-1.18
 func (s *Subscriber) AssertEventChanLen(t assert.TestingT, l int) {
 	assert.Len(t, s.inCh, l)
 }

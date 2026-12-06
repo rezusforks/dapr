@@ -103,6 +103,7 @@ func New(opts Options) (validator.Validator, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	podSelector, err := labels.Parse(injectorConsts.SidecarInjectedLabel)
 	if err != nil {
 		return nil, err
@@ -116,6 +117,9 @@ func New(opts Options) (validator.Validator, error) {
 			},
 		},
 	})
+=======
+	cache, err := cache.New(opts.RestConfig, cache.Options{Scheme: scheme})
+>>>>>>> upstream/release-1.18
 	if err != nil {
 		return nil, err
 	}

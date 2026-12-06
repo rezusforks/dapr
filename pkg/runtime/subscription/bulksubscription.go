@@ -19,6 +19,11 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+<<<<<<< HEAD
+=======
+
+	"github.com/google/uuid"
+>>>>>>> upstream/release-1.18
 
 	"github.com/dapr/components-contrib/contenttype"
 	"github.com/dapr/components-contrib/metadata"

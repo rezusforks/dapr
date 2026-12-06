@@ -29,6 +29,10 @@ import (
 	"github.com/dapr/dapr/tests/integration/framework"
 	"github.com/dapr/dapr/tests/integration/framework/process/daprd"
 	"github.com/dapr/dapr/tests/integration/framework/process/http/app"
+<<<<<<< HEAD
+=======
+	"github.com/dapr/dapr/tests/integration/framework/process/placement"
+>>>>>>> upstream/release-1.18
 	"github.com/dapr/dapr/tests/integration/framework/process/scheduler"
 	"github.com/dapr/dapr/tests/integration/framework/process/sentry"
 	"github.com/dapr/dapr/tests/integration/suite"
@@ -61,16 +65,27 @@ func (i *idtraversaltimer) Setup(t *testing.T) []framework.Option {
 		}),
 	)
 	i.sentry = sentry.New(t)
+<<<<<<< HEAD
 	i.sched = scheduler.New(t,
 		scheduler.WithSentry(i.sentry),
 		scheduler.WithID("dapr-scheduler-server-0"),
 		scheduler.WithPlacementEnabled(true),
+=======
+	place := placement.New(t, placement.WithSentry(t, i.sentry))
+	i.sched = scheduler.New(t,
+		scheduler.WithSentry(i.sentry),
+		scheduler.WithID("dapr-scheduler-server-0"),
+>>>>>>> upstream/release-1.18
 	)
 	i.host = daprd.New(t,
 		daprd.WithSentry(t, i.sentry),
 		daprd.WithInMemoryActorStateStore("mystore"),
 		daprd.WithAppPort(actorApp.Port()),
 		daprd.WithScheduler(i.sched),
+<<<<<<< HEAD
+=======
+		daprd.WithPlacementAddresses(place.Address()),
+>>>>>>> upstream/release-1.18
 		daprd.WithConfigManifests(t, `apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
@@ -83,7 +98,11 @@ spec:
 	)
 
 	return []framework.Option{
+<<<<<<< HEAD
 		framework.WithProcesses(actorApp, i.sentry, i.sched, i.host),
+=======
+		framework.WithProcesses(actorApp, i.sentry, place, i.sched, i.host),
+>>>>>>> upstream/release-1.18
 	}
 }
 

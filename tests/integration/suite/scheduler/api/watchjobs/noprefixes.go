@@ -16,6 +16,10 @@ package watchjobs
 import (
 	"context"
 	"testing"
+<<<<<<< HEAD
+=======
+	"time"
+>>>>>>> upstream/release-1.18
 
 	"github.com/stretchr/testify/require"
 
@@ -49,7 +53,11 @@ func (n *noprefixes) Run(t *testing.T, ctx context.Context) {
 
 	client := n.scheduler.Client(t, ctx)
 
+<<<<<<< HEAD
 	bystander := n.scheduler.WatchJobsStream(t, ctx, &schedulerv1pb.WatchJobsRequestInitial{
+=======
+	bystander := n.scheduler.WatchJobsSuccess(t, ctx, &schedulerv1pb.WatchJobsRequestInitial{
+>>>>>>> upstream/release-1.18
 		AppId: "bystander", Namespace: "other",
 	})
 	n.scheduler.WaitUntilSidecarsConnected(t, ctx, 1)
@@ -74,6 +82,7 @@ func (n *noprefixes) Run(t *testing.T, ctx context.Context) {
 
 	_, err = client.ScheduleJob(ctx, n.scheduler.JobNowJob("job-1", "other", "bystander"))
 	require.NoError(t, err)
+<<<<<<< HEAD
 	require.Equal(t, "job-1", bystander.Recv().GetName())
 
 	good := n.scheduler.WatchJobsStream(t, ctx, remindersOnly("mytype"))
@@ -81,4 +90,24 @@ func (n *noprefixes) Run(t *testing.T, ctx context.Context) {
 	_, err = client.ScheduleJob(ctx, n.scheduler.JobNowActor("reminder-1", "default", "myapp", "mytype", "1"))
 	require.NoError(t, err)
 	require.Equal(t, "reminder-1", good.Recv().GetName())
+=======
+	require.Equal(t, "job-1", recv(t, bystander))
+
+	good := n.scheduler.WatchJobsSuccess(t, ctx, remindersOnly("mytype"))
+	n.scheduler.WaitUntilSidecarsConnected(t, ctx, 2)
+	_, err = client.ScheduleJob(ctx, n.scheduler.JobNowActor("reminder-1", "default", "myapp", "mytype", "1"))
+	require.NoError(t, err)
+	require.Equal(t, "reminder-1", recv(t, good))
+}
+
+func recv(t *testing.T, ch <-chan string) string {
+	t.Helper()
+	select {
+	case name := <-ch:
+		return name
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "timed out waiting for a trigger")
+		return ""
+	}
+>>>>>>> upstream/release-1.18
 }

@@ -84,11 +84,18 @@ func (o *orchestrator) handleInvoke(ctx context.Context, req *internalsv1pb.Inte
 	if err := o.checkAccessPolicy(ctx, method, data, parsedAddEvent, nil, req.GetMetadata()); err != nil {
 		return nil, err
 	}
+<<<<<<< HEAD
 	if err := o.checkParentCaller(parsedCreate, req.GetMetadata()); err != nil {
 		return nil, err
 	}
 	if err := o.checkScheduleCaller(parsedCreate, req.GetMetadata()); err != nil {
 		return nil, err
+=======
+	if method == todo.CreateWorkflowInstanceMethod {
+		if err := o.checkParentCaller(data, req.GetMetadata()); err != nil {
+			return nil, err
+		}
+>>>>>>> upstream/release-1.18
 	}
 
 	// Create the InvokeMethodRequest
@@ -145,7 +152,12 @@ func (o *orchestrator) executeMethod(ctx context.Context, methodName string, met
 	fallback := o.isFallback()
 	switch methodName {
 	case todo.CreateWorkflowInstanceMethod:
+<<<<<<< HEAD
 		return nil, fallback, o.createWorkflowInstance(ctx, parsedCreate)
+=======
+		v := meta[todo.MetadataEnforceUniqueInstanceID].GetValues()
+		return nil, o.createWorkflowInstanceUnique(ctx, request, len(v) > 0 && v[0] == "true")
+>>>>>>> upstream/release-1.18
 
 	case todo.AddWorkflowEventMethod:
 		return nil, fallback, o.addWorkflowEvent(ctx, parsedAddEvent, senderFromMetadata(meta))
@@ -158,10 +170,14 @@ func (o *orchestrator) executeMethod(ctx context.Context, methodName string, met
 		return data, false, err
 
 	case todo.ForkWorkflowHistory:
+<<<<<<< HEAD
 		// The caller waits on the new instance, which may be hosted by
 		// another daprd.
 		served, err := o.forkWorkflowHistory(ctx, request, meta)
 		return nil, served, backoff.Permanent(err)
+=======
+		return nil, backoff.Permanent(o.forkWorkflowHistory(ctx, request, meta))
+>>>>>>> upstream/release-1.18
 
 	case todo.RerunWorkflowInstance:
 		return nil, fallback, backoff.Permanent(o.rerunWorkflowInstanceRequest(ctx, request))

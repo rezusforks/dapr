@@ -1579,7 +1579,11 @@ func Test_isControlPlaneService(t *testing.T) {
 }
 
 func Test_New(t *testing.T) {
+<<<<<<< HEAD
 	t.Run("token review and pod clients should not be rate limited", func(t *testing.T) {
+=======
+	t.Run("token review client should not be rate limited", func(t *testing.T) {
+>>>>>>> upstream/release-1.18
 		// The cache's REST mapper discovers the Pod resource on construction.
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -1609,7 +1613,10 @@ func Test_New(t *testing.T) {
 
 		for name, rc := range map[string]rest.Interface{
 			"auth": k.auth.RESTClient(),
+<<<<<<< HEAD
 			"pods": k.pods.RESTClient(),
+=======
+>>>>>>> upstream/release-1.18
 		} {
 			limiter := rc.(*rest.RESTClient).GetRateLimiter()
 			require.NotNil(t, limiter, name)

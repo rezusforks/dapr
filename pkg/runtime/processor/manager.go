@@ -42,6 +42,10 @@ type SecretManager interface {
 	// ResolveResource is ProcessResource, and also returns the errors of the
 	// secret reads that failed.
 	ResolveResource(context.Context, meta.Resource) (bool, string, error)
+<<<<<<< HEAD
+=======
+	manager
+>>>>>>> upstream/release-1.18
 }
 
 // SubscribeManager exposes the subscriber-facing operations. Each method
@@ -80,6 +84,12 @@ func (p *Processor) Secret() SecretManager { return p.secret }
 // Meta returns the metadata helper the processor builds component metadata
 // with, so callers can expand metadata exactly as the processor does.
 func (p *Processor) Meta() *meta.Meta { return p.meta }
+
+// Meta returns the metadata helper the processor builds component metadata
+// with, so callers can expand metadata exactly as the processor does.
+func (p *Processor) Meta() *meta.Meta {
+	return p.meta
+}
 
 func (p *Processor) Binding() BindingManager {
 	return p.binding

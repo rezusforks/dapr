@@ -197,11 +197,14 @@ func buildJobName(req Request) (string, error) {
 	}
 }
 
+<<<<<<< HEAD
 // ActorReminderKey returns the stored job key of an actor reminder.
 func ActorReminderKey(namespace, actorType, actorID, name string) string {
 	return joinStrings("actorreminder", namespace, actorType, actorID, name)
 }
 
+=======
+>>>>>>> upstream/release-1.18
 // validateActorType rejects an actor type which cannot be delimited in a job
 // key. The type is followed by "||" both in the key of a reminder and in the
 // deliverable prefix a stream registers for each actor type it hosts, while

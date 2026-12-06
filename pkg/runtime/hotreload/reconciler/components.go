@@ -46,6 +46,7 @@ type components struct {
 	skippedActorStoreLock sync.Mutex
 }
 
+<<<<<<< HEAD
 func NewComponents(opts Options[compapi.Component]) *Reconciler[compapi.Component] {
 	var compMeta *meta.Meta
 	if opts.Processor != nil {
@@ -76,6 +77,13 @@ func (c *components) update(ctx context.Context, comp compapi.Component) error {
 	// resolving in place would write through to the caller's comp, and the
 	// processor's own pass on reload would then decode already-decoded values
 	// (on Kubernetes, failing per value and logging the secret's first byte).
+=======
+func (c *components) update(ctx context.Context, comp compapi.Component) {
+	// The actor state store guard resolves a copy of comp's secret and
+	// environment variable references, at most once per event. It must be a
+	// copy: Spec.Metadata is a slice, so resolving in place would write
+	// through to comp before the guard has decided to skip it.
+>>>>>>> upstream/release-1.18
 	var (
 		resolved   *compapi.Component
 		unready    string
