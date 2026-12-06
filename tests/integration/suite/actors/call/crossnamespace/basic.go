@@ -30,6 +30,10 @@ import (
 	"github.com/dapr/dapr/tests/integration/framework"
 	"github.com/dapr/dapr/tests/integration/framework/process/daprd"
 	"github.com/dapr/dapr/tests/integration/framework/process/http/app"
+<<<<<<< HEAD
+=======
+	"github.com/dapr/dapr/tests/integration/framework/process/placement"
+>>>>>>> upstream/release-1.18
 	"github.com/dapr/dapr/tests/integration/framework/process/scheduler"
 	"github.com/dapr/dapr/tests/integration/framework/process/sentry"
 	"github.com/dapr/dapr/tests/integration/suite"
@@ -57,20 +61,35 @@ func (c *basic) Setup(t *testing.T) []framework.Option {
 		}),
 	)
 	c.sentry = sentry.New(t)
+<<<<<<< HEAD
 	c.sched = scheduler.New(t,
 		scheduler.WithSentry(c.sentry),
 		scheduler.WithID("dapr-scheduler-server-0"),
 		scheduler.WithPlacementEnabled(true),
+=======
+	place := placement.New(t, placement.WithSentry(t, c.sentry))
+	c.sched = scheduler.New(t,
+		scheduler.WithSentry(c.sentry),
+		scheduler.WithID("dapr-scheduler-server-0"),
+>>>>>>> upstream/release-1.18
 	)
 	c.host = daprd.New(t,
 		daprd.WithSentry(t, c.sentry),
 		daprd.WithInMemoryActorStateStore("mystore"),
 		daprd.WithAppPort(actorApp.Port()),
 		daprd.WithScheduler(c.sched),
+<<<<<<< HEAD
 	)
 
 	return []framework.Option{
 		framework.WithProcesses(actorApp, c.sentry, c.sched, c.host),
+=======
+		daprd.WithPlacementAddresses(place.Address()),
+	)
+
+	return []framework.Option{
+		framework.WithProcesses(actorApp, c.sentry, place, c.sched, c.host),
+>>>>>>> upstream/release-1.18
 	}
 }
 

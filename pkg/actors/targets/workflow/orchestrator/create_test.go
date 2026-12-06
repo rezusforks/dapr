@@ -1019,6 +1019,7 @@ func Test_createWorkflowInstance_completedDifferentExecutionRecreates(t *testing
 	}
 }
 
+<<<<<<< HEAD
 func Test_createWorkflowInstance_enforceUniqueSameExecutionRetry(t *testing.T) {
 	const instanceID = "test-retry-unique"
 
@@ -1055,12 +1056,21 @@ func Test_createWorkflowInstance_enforceUniqueCompletedChild(t *testing.T) {
 		return &backend.CreateWorkflowInstanceRequest{StartEvent: e, EnforceUniqueInstanceId: true}
 	}
 
+=======
+func Test_createWorkflowInstance_enforceUniqueCompletedChild(t *testing.T) {
+	const instanceID = "test-unique-child"
+
+>>>>>>> upstream/release-1.18
 	start := startEventFor(instanceID, time.Now().Add(-time.Minute), withExecutionID("child-1", parentWithExec("exec-a")))
 
 	t.Run("the creating parent's retry is not refused", func(t *testing.T) {
 		h := newCreateHarness(t, instanceID)
 		h.primeHistory(start, completedEvent())
+<<<<<<< HEAD
 		require.NoError(t, h.orch.createWorkflowInstance(t.Context(), uniqueRequest(start)))
+=======
+		require.NoError(t, h.orch.createWorkflowInstanceUnique(t.Context(), createRequestBytes(t, start), true))
+>>>>>>> upstream/release-1.18
 
 		h.lock.Lock()
 		defer h.lock.Unlock()
@@ -1072,7 +1082,11 @@ func Test_createWorkflowInstance_enforceUniqueCompletedChild(t *testing.T) {
 		h := newCreateHarness(t, instanceID)
 		h.primeHistory(start, completedEvent())
 		incoming := startEventFor(instanceID, time.Now(), withExecutionID("child-2"))
+<<<<<<< HEAD
 		err := h.orch.createWorkflowInstance(t.Context(), uniqueRequest(incoming))
+=======
+		err := h.orch.createWorkflowInstanceUnique(t.Context(), createRequestBytes(t, incoming), true)
+>>>>>>> upstream/release-1.18
 		require.Error(t, err)
 		assert.Equal(t, codes.AlreadyExists, status.Code(err))
 
@@ -1137,7 +1151,11 @@ func Test_createWorkflowInstance_refusesMissingWorkflowInstance(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newCreateHarness(t, instanceID)
+<<<<<<< HEAD
 			err := h.orch.createWorkflowInstance(t.Context(), createRequest(startEventFor(instanceID, time.Now(), mutate)))
+=======
+			err := h.orch.createWorkflowInstance(t.Context(), createRequestBytes(t, startEventFor(instanceID, time.Now(), mutate)))
+>>>>>>> upstream/release-1.18
 			require.ErrorContains(t, err, "missing workflow instance")
 			assert.Empty(t, h.ops)
 		})

@@ -183,6 +183,7 @@ func (b *Broker) PublishCloudEvents(t *testing.T, ctx context.Context, topic str
 	}
 }
 
+<<<<<<< HEAD
 // Acks waits for daprd to ack n messages, and returns the error message each
 // was acked with, empty for a successful ack, keyed by message ID.
 func (b *Broker) Acks(t *testing.T, ctx context.Context, n int) map[string]string {
@@ -203,6 +204,8 @@ func (b *Broker) Acks(t *testing.T, ctx context.Context, n int) map[string]strin
 	return acks
 }
 
+=======
+>>>>>>> upstream/release-1.18
 // NextPublish waits for daprd to publish a message to the broker and returns
 // the publish request the component received, including its metadata. A bulk
 // publish is received as one publish per entry. The broker must have been

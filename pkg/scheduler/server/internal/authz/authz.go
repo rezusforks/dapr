@@ -17,6 +17,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -67,6 +68,13 @@ func (a *Authz) Job(ctx context.Context, req Request) error {
 	return a.job(ctx, req.GetName(), req.GetMetadata(), ok && !schedule.GetOverwrite() && isOneShot(schedule.GetJob()))
 }
 
+<<<<<<< HEAD
+=======
+// minActivityResultRetryInterval is the shortest retry interval any supported
+// daprd uses for an activity result reminder (1.19 retries from 50ms).
+const minActivityResultRetryInterval = 50 * time.Millisecond
+
+>>>>>>> upstream/release-1.18
 // isOneShot reports whether job has the shape of an activity result reminder
 // as the workflow engine creates it: due once, never repeated, and on failure
 // not retried faster than common.RetryForeverPolicy does. The workflow actor
@@ -78,7 +86,11 @@ func isOneShot(job *schedulerv1pb.Job) bool {
 		return false
 	}
 	constant := job.GetFailurePolicy().GetConstant()
+<<<<<<< HEAD
 	return constant == nil || constant.GetInterval().AsDuration() >= common.RetryBackoffBase
+=======
+	return constant == nil || constant.GetInterval().AsDuration() >= minActivityResultRetryInterval
+>>>>>>> upstream/release-1.18
 }
 
 func (a *Authz) job(ctx context.Context, name string, meta *schedulerv1pb.JobMetadata, oneShotCreate bool) error {

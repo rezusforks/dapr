@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+<<<<<<< HEAD
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -33,6 +34,18 @@ import (
 // local app (and a call with no caller identity) is not bound.
 func Test_handleInvoke_resultDestinationBoundToCaller(t *testing.T) {
 	t.Parallel()
+=======
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	workflowacl "github.com/dapr/dapr/pkg/acl/workflow"
+	internalsv1pb "github.com/dapr/dapr/pkg/proto/internals/v1"
+	"github.com/dapr/durabletask-go/api/protos"
+)
+
+func Test_checkResultDestination(t *testing.T) {
+	a := &activity{factory: &factory{appID: "testapp"}, actorID: "wf::3::0"}
+>>>>>>> upstream/release-1.18
 
 	tests := map[string]struct {
 		caller  string
@@ -49,6 +62,7 @@ func Test_handleInvoke_resultDestinationBoundToCaller(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+<<<<<<< HEAD
 			t.Parallel()
 			h := newDriveHarness(t)
 			a := h.fact.GetOrCreate("wf::3::0").(*activity)
@@ -92,3 +106,20 @@ func Test_handleReminder_dropsOtherAppsReminder(t *testing.T) {
 	}
 	require.NoError(t, a.handleReminder(t.Context(), &actorapi.Reminder{Name: activityReminderName, Data: garbage, SourceAppID: "other"}))
 }
+=======
+			invocation := &protos.ActivityInvocation{HistoryEvent: new(protos.HistoryEvent)}
+			if tc.source != nil {
+				invocation.HistoryEvent.Router = &protos.TaskRouter{SourceAppID: *tc.source}
+			}
+
+			req := internalsv1pb.NewInternalInvokeRequest("Execute")
+			if tc.caller != "" {
+				workflowacl.SetCallerIdentity(req, tc.caller, "default")
+			}
+
+			err := a.checkResultDestination(invocation, req.GetMetadata())
+			assert.Equal(t, tc.expCode, status.Code(err), "%v", err)
+		})
+	}
+}
+>>>>>>> upstream/release-1.18

@@ -170,7 +170,11 @@ func (s *server) StartNonBlocking(ctx context.Context) error {
 	// Start the public HTTP server
 	if s.config.PublicPort != nil {
 		publicR := s.getRouter()
+<<<<<<< HEAD
 		s.useMaxBodySize(publicR, s.api.PublicEndpoints())
+=======
+		s.useMaxBodySize(publicR)
+>>>>>>> upstream/release-1.18
 		s.useContextSetup(publicR)
 		s.useTracing(publicR)
 		s.useMetrics(publicR)

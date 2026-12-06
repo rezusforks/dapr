@@ -315,7 +315,11 @@ func (e *executorforge) Run(t *testing.T, ctx context.Context) {
 	})
 
 	t.Run("same app from another namespace is denied", func(t *testing.T) {
+<<<<<<< HEAD
 		_, err := otherNS.CallActor(ctx, req(executor.MethodComplete, liveActorID, executor.TaskTypeActivity, activityResult(t, live, "OTHER_NAMESPACE")))
+=======
+		_, err := otherNS.CallActor(ctx, req(executor.MethodComplete, liveActorID, activityResult(t, live, "OTHER_NAMESPACE")))
+>>>>>>> upstream/release-1.18
 		deniedWith(t, err, "actors cannot be called across namespaces")
 	})
 

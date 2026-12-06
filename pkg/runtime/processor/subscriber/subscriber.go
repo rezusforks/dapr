@@ -291,6 +291,14 @@ func (s *Subscriber) reloadDeclaredAppSubscription(name, pubsubName string, sub 
 		return nil
 	}
 
+<<<<<<< HEAD
+=======
+	sub, ok := s.compStore.GetDeclarativeSubscription(name)
+	if !ok {
+		return nil
+	}
+
+>>>>>>> upstream/release-1.18
 	if !rtpubsub.IsSubscriptionAllowed(sub.Topic, sub.Metadata, ps) {
 		return nil
 	}

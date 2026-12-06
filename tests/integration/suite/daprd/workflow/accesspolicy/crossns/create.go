@@ -48,7 +48,11 @@ type crossnscreate struct {
 func (c *crossnscreate) Setup(t *testing.T) []framework.Option {
 	c.workflow = workflow.New(t,
 		workflow.WithMTLS(t),
+<<<<<<< HEAD
 		workflow.WithSigning(false),
+=======
+		workflow.WithSigningDisabledN(0),
+>>>>>>> upstream/release-1.18
 		workflow.WithAddOrchestrator(t, "wf", func(*task.WorkflowContext) (any, error) {
 			return nil, nil
 		}),

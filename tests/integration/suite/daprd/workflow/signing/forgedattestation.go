@@ -15,7 +15,13 @@ package signing
 
 import (
 	"context"
+<<<<<<< HEAD
 	"testing"
+=======
+	"slices"
+	"testing"
+	"time"
+>>>>>>> upstream/release-1.18
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -117,7 +123,18 @@ func (f *forgedattestation) Run(t *testing.T, ctx context.Context) {
 
 	id, err := cl.ScheduleNewWorkflow(ctx, "ApproveOrder")
 	require.NoError(t, err)
+<<<<<<< HEAD
 	fworkflow.WaitForHistoryEvent(t, ctx, cl, id, fworkflow.IsTaskScheduledFor(0))
+=======
+	// A turn dispatches its work before it saves, so wait for the scheduling
+	// to be in the persisted history.
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		hist, herr := cl.GetInstanceHistory(ctx, id)
+		if assert.NoError(c, herr) {
+			assert.True(c, slices.ContainsFunc(hist.GetEvents(), fworkflow.IsTaskScheduledFor(0)))
+		}
+	}, 20*time.Second, 10*time.Millisecond)
+>>>>>>> upstream/release-1.18
 
 	// The attacker is another app, with an identity issued by the same Sentry.
 	namespace := f.daprd.Namespace()

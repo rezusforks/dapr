@@ -21,6 +21,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	workflowacl "github.com/dapr/dapr/pkg/acl/workflow"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/orchestrator/messages"
@@ -58,6 +59,7 @@ func (o *orchestrator) isLocalSyntheticFailure(e *backend.HistoryEvent) bool {
 // result of a child workflow. A real child creation always stamps the
 // creating app and namespace as the parent's. Applies with or without a
 // policy; same-app callers and calls without a caller identity are exempt.
+<<<<<<< HEAD
 func (o *orchestrator) checkParentCaller(create *backend.CreateWorkflowInstanceRequest, md map[string]*internalsv1pb.ListStringValue) error {
 	callerAppID := workflowacl.CallerAppID(md)
 	parent := create.GetStartEvent().GetExecutionStarted().GetParentInstance()
@@ -65,6 +67,25 @@ func (o *orchestrator) checkParentCaller(create *backend.CreateWorkflowInstanceR
 		return nil
 	}
 
+=======
+func (o *orchestrator) checkParentCaller(data []byte, md map[string]*internalsv1pb.ListStringValue) error {
+	callerAppID := workflowacl.CallerAppID(md)
+	if callerAppID == "" || callerAppID == o.appID {
+		return nil
+	}
+
+	// A request which does not parse is rejected by the create itself.
+	var create backend.CreateWorkflowInstanceRequest
+	if proto.Unmarshal(data, &create) != nil {
+		//nolint:nilerr
+		return nil
+	}
+	parent := create.GetStartEvent().GetExecutionStarted().GetParentInstance()
+	if parent == nil {
+		return nil
+	}
+
+>>>>>>> upstream/release-1.18
 	parentAppID := cmp.Or(parent.GetAppID(), o.appID)
 	parentNamespace := cmp.Or(parent.GetAppNamespace(), o.namespace)
 	callerNamespace := cmp.Or(workflowacl.CallerNamespace(md), o.namespace)
@@ -77,12 +98,17 @@ func (o *orchestrator) checkParentCaller(create *backend.CreateWorkflowInstanceR
 	return status.Errorf(codes.PermissionDenied, "app '%s' cannot create workflow '%s' as a child of a workflow on app '%s'", callerAppID, o.actorID, parentAppID)
 }
 
+<<<<<<< HEAD
 // checkScheduleCaller refuses another app creating the workflow schedule
 // workflow, or any workflow under a schedule's instance ID. The schedule
 // workflow starts whatever workflow its input names under this app's
 // identity, and its input is only validated by the workflow schedule API,
 // which always creates it from this app.
 func (o *orchestrator) checkScheduleCaller(create *backend.CreateWorkflowInstanceRequest, md map[string]*internalsv1pb.ListStringValue) error {
+=======
+func (o *orchestrator) checkAccessPolicy(ctx context.Context, method string, data []byte, parsedAddEvent *backend.HistoryEvent, preLoadedMeta *backend.WorkflowMetadata, md map[string]*internalsv1pb.ListStringValue) error {
+	// Self-calls are exempt: the policy is a cross-app gate.
+>>>>>>> upstream/release-1.18
 	callerAppID := workflowacl.CallerAppID(md)
 	if create == nil || callerAppID == "" || callerAppID == o.appID {
 		return nil
@@ -119,6 +145,15 @@ func (o *orchestrator) checkAccessPolicy(ctx context.Context, method string, dat
 	} else if policies.SelfCallExempt(o.appID, callerAppID, &o.selfCallerWarned) {
 		return nil
 	}
+
+	var policies *workflowacl.CompiledPolicies
+	if o.workflowAccessPolicies != nil {
+		policies = o.workflowAccessPolicies.Load()
+	}
+	if policies == nil {
+		return o.checkNoPolicyCaller(ctx, method, callerAppID, parsedAddEvent, md)
+	}
+
 	if workflowacl.IsCompletionEvent(parsedAddEvent) {
 		return o.checkCompletionSender(ctx, callerAppID, parsedAddEvent, md)
 	}
@@ -178,7 +213,45 @@ func (o *orchestrator) checkAccessPolicy(ctx context.Context, method string, dat
 		}
 	}
 
+	// A create under the ID of a completed instance replaces it. When that
+	// instance is of another workflow, the caller removes a workflow its
+	// schedule rule does not cover, so it must be allowed to purge it too.
+	if method == todo.CreateWorkflowInstanceMethod {
+		_, ometa, lerr := o.loadInternalState(ctx)
+		if lerr != nil {
+			log.Errorf("Workflow actor '%s': failed to load state for policy check on '%s': %v", o.actorID, method, lerr)
+			return status.Error(codes.Internal, "failed to evaluate workflow access policy")
+		}
+		if stored := ometa.GetName(); ometa != nil && stored != name {
+			if !policies.Evaluate(callerAppID, workflowacl.OperationTypeWorkflow, wfaclapi.WorkflowOperationPurge, stored) {
+				log.Warnf("Workflow actor '%s': workflow access policy denied app '%s' replacing an instance of '%s' with '%s'", o.actorID, callerAppID, stored, name)
+				diag.DefaultMonitoring.WorkflowACLActionDenied(callerAppID, string(workflowacl.OperationTypeWorkflow), string(operation))
+				return status.Errorf(codes.PermissionDenied, "%s: app '%s' operation '%s' on instance '%s', which exists as another workflow", workflowACLDeniedMsg, callerAppID, operation, o.actorID)
+			}
+		}
+	}
+
 	diag.DefaultMonitoring.WorkflowACLActionAllowed(callerAppID, string(workflowacl.OperationTypeWorkflow), string(operation))
+	return nil
+}
+
+// checkNoPolicyCaller applies, with no policy loaded, the checks which do not
+// depend on one. No policy allows every operation to every caller, but it
+// does not open the internal protocol: another app may not deliver the result
+// of a task that was not dispatched to it, nor send the same-app second hop
+// of a rerun. Without mTLS there is no caller identity to refuse.
+func (o *orchestrator) checkNoPolicyCaller(ctx context.Context, method, callerAppID string, parsedAddEvent *backend.HistoryEvent, md map[string]*internalsv1pb.ListStringValue) error {
+	if callerAppID == "" {
+		return nil
+	}
+	if workflowacl.IsCompletionEvent(parsedAddEvent) {
+		return o.checkCompletionSender(ctx, callerAppID, parsedAddEvent, md)
+	}
+	if method == todo.RerunWorkflowInstance {
+		log.Warnf("Workflow actor '%s': denied cross-app call to internal method '%s' from app '%s'", o.actorID, method, callerAppID)
+		diag.DefaultMonitoring.WorkflowACLActionDenied(callerAppID, string(workflowacl.OperationTypeWorkflow), method)
+		return status.Errorf(codes.PermissionDenied, "%s: app '%s' cannot invoke method '%s'", workflowACLDeniedMsg, callerAppID, method)
+	}
 	return nil
 }
 

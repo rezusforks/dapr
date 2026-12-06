@@ -27,7 +27,10 @@ import (
 	apiextv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+<<<<<<< HEAD
 	contribpubsub "github.com/dapr/components-contrib/pubsub"
+=======
+>>>>>>> upstream/release-1.18
 	"github.com/dapr/components-contrib/secretstores"
 	inmemory "github.com/dapr/components-contrib/state/in-memory"
 	actorsfake "github.com/dapr/dapr/pkg/actors/fake"
@@ -46,7 +49,10 @@ import (
 	"github.com/dapr/dapr/pkg/runtime/registry"
 	securityfake "github.com/dapr/dapr/pkg/security/fake"
 	daprt "github.com/dapr/dapr/pkg/testing"
+<<<<<<< HEAD
 	"github.com/dapr/kit/logger"
+=======
+>>>>>>> upstream/release-1.18
 )
 
 // guardComp builds a pubsub component carrying a generation and a marker
@@ -326,7 +332,11 @@ func Test_components_actorStateStore(t *testing.T) {
 		m, proc, cs := newComponentsActorStoreManager(t, &kicks)
 		ctx := runProc(t, proc)
 
+<<<<<<< HEAD
 		require.NoError(t, m.update(ctx, actorStoreComp("mystore", true, 1)))
+=======
+		m.update(ctx, actorStoreComp("mystore", true, 1))
+>>>>>>> upstream/release-1.18
 
 		for _, value := range []string{`"false"`, `false`, `"0"`, `""`} {
 			comp := actorStoreComp("plainstore", false, 1)
@@ -334,10 +344,17 @@ func Test_components_actorStateStore(t *testing.T) {
 				Name:  "actorStateStore",
 				Value: commonapi.DynamicValue{JSON: apiextv1.JSON{Raw: []byte(value)}},
 			}}
+<<<<<<< HEAD
 			require.NoError(t, m.update(ctx, comp))
 			_, exists := cs.GetComponent("plainstore")
 			assert.Truef(t, exists, "store with actorStateStore=%s must be installed", value)
 			require.NoError(t, m.delete(ctx, comp))
+=======
+			m.update(ctx, comp)
+			_, exists := cs.GetComponent("plainstore")
+			assert.Truef(t, exists, "store with actorStateStore=%s must be installed", value)
+			m.delete(ctx, comp)
+>>>>>>> upstream/release-1.18
 		}
 
 		_, name, ok := cs.GetStateStoreActor()
@@ -504,12 +521,20 @@ func Test_components_actorStateStore(t *testing.T) {
 					m.meta = meta.New(meta.Options{ID: test.appID, Namespace: "test", Mode: modes.StandaloneMode})
 				}
 
+<<<<<<< HEAD
 				require.NoError(t, m.update(ctx, actorStoreComp("mystore", true, 1)))
+=======
+				m.update(ctx, actorStoreComp("mystore", true, 1))
+>>>>>>> upstream/release-1.18
 
 				comp := actorStoreComp("otherstore", false, 1)
 				comp.SecretStore = "actorstore-secrets"
 				comp.Spec.Metadata = test.metadata
+<<<<<<< HEAD
 				require.NoError(t, m.update(ctx, comp))
+=======
+				m.update(ctx, comp)
+>>>>>>> upstream/release-1.18
 
 				_, exists := cs.GetComponent("otherstore")
 				assert.Equal(t, !test.skipped && !test.parked, exists)
@@ -526,7 +551,13 @@ func Test_components_actorStateStore(t *testing.T) {
 	})
 
 	// A literal actorStateStore value is decided without resolving the
+<<<<<<< HEAD
 	// component, so the guard adds no secret reads to the processor's own.
+=======
+	// component, so the guard adds no secret reads. A component that is not
+	// skipped is still read twice: once by update, which resolves it in place
+	// before comparing it with the installed copy, and once by the processor.
+>>>>>>> upstream/release-1.18
 	t.Run("a literal actorStateStore value reads no secrets", func(t *testing.T) {
 		password := commonapi.NameValuePair{
 			Name:         "password",
@@ -541,11 +572,19 @@ func Test_components_actorStateStore(t *testing.T) {
 
 		tests := map[string]struct {
 			value string
+<<<<<<< HEAD
 			// reads is the number of secret reads, all by the processor.
 			reads   int64
 			skipped bool
 		}{
 			"falsy store is loaded with a single read": {value: "false", reads: 1},
+=======
+			// reads is the number of secret reads, none by the guard.
+			reads   int64
+			skipped bool
+		}{
+			"falsy store is loaded with no guard read": {value: "false", reads: 2},
+>>>>>>> upstream/release-1.18
 			"truthy store is skipped with no read":     {value: "true", skipped: true},
 		}
 
@@ -556,12 +595,20 @@ func Test_components_actorStateStore(t *testing.T) {
 				ctx := runProc(t, proc)
 				cs.AddSecretStore("actorstore-secrets", countingSecretStore{reads: &reads})
 
+<<<<<<< HEAD
 				require.NoError(t, m.update(ctx, actorStoreComp("mystore", true, 1)))
+=======
+				m.update(ctx, actorStoreComp("mystore", true, 1))
+>>>>>>> upstream/release-1.18
 
 				comp := actorStoreComp("otherstore", false, 1)
 				comp.SecretStore = "actorstore-secrets"
 				comp.Spec.Metadata = []commonapi.NameValuePair{literal(test.value), password}
+<<<<<<< HEAD
 				require.NoError(t, m.update(ctx, comp))
+=======
+				m.update(ctx, comp)
+>>>>>>> upstream/release-1.18
 
 				_, exists := cs.GetComponent("otherstore")
 				assert.Equal(t, !test.skipped, exists)
@@ -571,14 +618,24 @@ func Test_components_actorStateStore(t *testing.T) {
 	})
 
 	// A component scoped to another app is ignored, so the guard neither
+<<<<<<< HEAD
 	// reads its secrets nor takes the skipped slot for it.
+=======
+	// resolves it nor takes the skipped slot for it. The single read is
+	// update's own in-place resolution, which runs before its authorization
+	// check.
+>>>>>>> upstream/release-1.18
 	t.Run("a store scoped to another app is not resolved", func(t *testing.T) {
 		var kicks, reads atomic.Int64
 		m, proc, cs := newComponentsActorStoreManager(t, &kicks)
 		ctx := runProc(t, proc)
 		cs.AddSecretStore("actorstore-secrets", countingSecretStore{reads: &reads})
 
+<<<<<<< HEAD
 		require.NoError(t, m.update(ctx, actorStoreComp("mystore", true, 1)))
+=======
+		m.update(ctx, actorStoreComp("mystore", true, 1))
+>>>>>>> upstream/release-1.18
 
 		comp := actorStoreComp("otherstore", false, 1)
 		comp.Scopes = []string{"otherapp"}
@@ -587,9 +644,15 @@ func Test_components_actorStateStore(t *testing.T) {
 			Name:         "actorStateStore",
 			SecretKeyRef: commonapi.SecretKeyRef{Name: "actorstore-secret", Key: "true"},
 		}}
+<<<<<<< HEAD
 		require.NoError(t, m.update(ctx, comp))
 
 		assert.Equal(t, int64(0), reads.Load())
+=======
+		m.update(ctx, comp)
+
+		assert.Equal(t, int64(1), reads.Load())
+>>>>>>> upstream/release-1.18
 		_, exists := cs.GetComponent("otherstore")
 		assert.False(t, exists)
 		m.skippedActorStoreLock.Lock()

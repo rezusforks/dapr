@@ -46,6 +46,7 @@ const (
 	EvictWorkflowMethod = "EvictWorkflow"
 
 	MetadataActivityReminderDueTime = "dueTime"
+<<<<<<< HEAD
 	// MetadataActivityLocalDrive certifies to the activity host that the
 	// dispatching orchestrator has its janitor backstop armed, so the host
 	// may elide the durable run-activity reminder and drive the execution
@@ -60,6 +61,14 @@ const (
 	MetadataActivityFairnessWeight    = "fairnessWeight"
 	MetadataPurgeRetentionCall        = "PurgeRetentionCall"
 	MetadataPurgeForce                = "PurgeForce"
+=======
+	MetadataPurgeRetentionCall      = "PurgeRetentionCall"
+	MetadataPurgeForce              = "PurgeForce"
+	// Set on a CreateWorkflowInstance call to refuse the create when any
+	// instance, completed or not, already exists under the ID. Ignored by
+	// daprds that predate the flag.
+	MetadataEnforceUniqueInstanceID = "EnforceUniqueInstanceID"
+>>>>>>> upstream/release-1.18
 	// Set on a WaitForRuntimeStatus call to request that a terminal workflow
 	// also verify all of its child workflows, recursively, are terminal
 	// before replying. Ignored by daprds that predate the flag.
