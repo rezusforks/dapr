@@ -168,7 +168,7 @@ func (o *orchestrator) addWorkflowEvent(ctx context.Context, e *backend.HistoryE
 	}
 
 	// Only reject user events when the workflow is stalled.
-	if o.rstate.Stalled != nil && e.GetEventRaised() != nil {
+	if o.rstate.GetStalled() != nil && e.GetEventRaised() != nil {
 		return admission{err: api.ErrStalled}
 	}
 

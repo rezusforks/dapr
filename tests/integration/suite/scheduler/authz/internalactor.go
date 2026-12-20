@@ -127,6 +127,7 @@ func (i *internalactor) Run(t *testing.T, ctx context.Context) {
 	})
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	t.Run("activity result on another app's workflow is denied with pull or priority", func(t *testing.T) {
 		pull := meta(targetWF)
 		pull.Pull = new(true)
@@ -154,6 +155,8 @@ func (i *internalactor) Run(t *testing.T, ctx context.Context) {
 
 =======
 >>>>>>> upstream/release-1.18
+=======
+>>>>>>> upstream/master
 	t.Run("activity result on another app's workflow must be one shot", func(t *testing.T) {
 		scheduleResult := func(name string, job *schedulerv1pb.Job) error {
 			_, err := client.ScheduleJob(ctx, &schedulerv1pb.ScheduleJobRequest{Name: name, Job: job, Metadata: meta(targetWF)})
