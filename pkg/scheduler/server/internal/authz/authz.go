@@ -17,7 +17,6 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -68,13 +67,6 @@ func (a *Authz) Job(ctx context.Context, req Request) error {
 	return a.job(ctx, req.GetName(), req.GetMetadata(), ok && !schedule.GetOverwrite() && isOneShot(schedule.GetJob()))
 }
 
-<<<<<<< HEAD
-=======
-// minActivityResultRetryInterval is the shortest retry interval any supported
-// daprd uses for an activity result reminder (1.19 retries from 50ms).
-const minActivityResultRetryInterval = 50 * time.Millisecond
-
->>>>>>> upstream/release-1.18
 // isOneShot reports whether job has the shape of an activity result reminder
 // as the workflow engine creates it: due once, never repeated, and on failure
 // not retried faster than common.RetryForeverPolicy does. The workflow actor
@@ -86,11 +78,7 @@ func isOneShot(job *schedulerv1pb.Job) bool {
 		return false
 	}
 	constant := job.GetFailurePolicy().GetConstant()
-<<<<<<< HEAD
 	return constant == nil || constant.GetInterval().AsDuration() >= common.RetryBackoffBase
-=======
-	return constant == nil || constant.GetInterval().AsDuration() >= minActivityResultRetryInterval
->>>>>>> upstream/release-1.18
 }
 
 func (a *Authz) job(ctx context.Context, name string, meta *schedulerv1pb.JobMetadata, oneShotCreate bool) error {
@@ -116,15 +104,6 @@ func (a *Authz) job(ctx context.Context, name string, meta *schedulerv1pb.JobMet
 		log.Debugf("internal actor type does not belong to app: type=%s, req=%s/%s", actor.GetType(), meta.GetNamespace(), meta.GetAppId())
 		monitoring.RecordSidecarAuthError()
 		return status.Errorf(codes.PermissionDenied, "actor type %s is not allowed for app ID %s in namespace %s", actor.GetType(), meta.GetAppId(), meta.GetNamespace())
-	}
-
-	// An activity result only writes the workflow's inbox, so it is never
-	// pulled. Pull or priority here would let the caller take the other
-	// app's workflow slots.
-	if meta.GetPull() || meta.GetPriority() != nil {
-		log.Debugf("activity result on another app's workflow with pull or priority: type=%s, req=%s/%s", actor.GetType(), meta.GetNamespace(), meta.GetAppId())
-		monitoring.RecordSidecarAuthError()
-		return status.Errorf(codes.PermissionDenied, "an activity result reminder on another app's workflow cannot be pull dispatched")
 	}
 
 	return nil

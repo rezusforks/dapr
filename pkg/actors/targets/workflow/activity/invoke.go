@@ -23,14 +23,9 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	actorapi "github.com/dapr/dapr/pkg/actors/api"
-<<<<<<< HEAD
 	actorerrors "github.com/dapr/dapr/pkg/actors/errors"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/activity/inflight"
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/common"
-=======
-	"github.com/dapr/dapr/pkg/actors/targets/workflow/common"
-	invokev1 "github.com/dapr/dapr/pkg/messaging/v1"
->>>>>>> upstream/release-1.18
 	internalsv1pb "github.com/dapr/dapr/pkg/proto/internals/v1"
 	wferrors "github.com/dapr/dapr/pkg/runtime/wfengine/errors"
 	"github.com/dapr/dapr/pkg/runtime/wfengine/todo"
@@ -43,10 +38,6 @@ func (a *activity) handleInvoke(ctx context.Context, req *internalsv1pb.Internal
 	data := req.GetMessage().GetData().GetValue()
 
 	if err := a.checkAccessPolicy(method, data, req.GetMetadata()); err != nil {
-		return nil, err
-	}
-
-	if err := a.checkAccessPolicy(method, req.GetMessage().GetData().GetValue(), req.GetMetadata()); err != nil {
 		return nil, err
 	}
 
@@ -74,14 +65,11 @@ func (a *activity) handleInvoke(ctx context.Context, req *internalsv1pb.Internal
 	if ts := invocation.GetHistoryEvent().GetTaskScheduled(); ts != nil {
 		ts.ParentTraceContext = common.ParsableTraceContext(ts.GetParentTraceContext())
 	}
-<<<<<<< HEAD
 	// Carried on the invocation so it persists with the activity reminder
 	// and is sent back with the result, however late that is.
 	if v := req.GetMetadata()[todo.MetadataParentExecutionID].GetValues(); len(v) > 0 && v[0] != "" {
 		invocation.ParentExecutionId = &v[0]
 	}
-=======
->>>>>>> upstream/release-1.18
 
 	// A janitor re-dispatch may race a body still live on the previous
 	// placement owner, so it is gated on the durable execution-claim record
@@ -172,32 +160,17 @@ func taskScheduledName(e *backend.HistoryEvent) *string {
 func (a *activity) handleReminder(ctx context.Context, reminder *actorapi.Reminder) error {
 	log.Debugf("Activity actor '%s': invoking reminder '%s'", a.actorID, reminder.Name)
 
-<<<<<<< HEAD
 	// Only this app creates the run-activity reminder (createActivityReminder,
 	// or a replica forwarding its fire). A reminder another app forwarded
 	// directly carries an invocation that never passed Execute, so its result
 	// destination was never bound to a caller: it is acked and dropped.
-=======
-	// Only this app creates the run-activity reminder. A reminder another app
-	// forwarded directly carries an invocation that never passed Execute, so
-	// its result destination was never bound to a caller: it is acked and
-	// dropped.
->>>>>>> upstream/release-1.18
 	if reminder.SourceAppID != "" && reminder.SourceAppID != a.appID {
 		log.Warnf("Activity actor '%s': dropping reminder '%s' from app '%s': only this app may run its activities", a.actorID, reminder.Name, reminder.SourceAppID)
 		return nil
 	}
 
-<<<<<<< HEAD
 	// TODO: remove the legacy raw HistoryEvent fallback in v1.19 once reminders
 	// written by pre-propagation daprds have been drained from the rollout.
-=======
-	// Try the new ActivityInvocation envelope format first. Fall back to
-	// the legacy raw HistoryEvent payload for reminders created by
-	// pre-propagation code.
-	// TODO: remove this legacy fallback in v1.19 once reminders written by
-	// pre-propagation daprds have been drained from the rollout.
->>>>>>> upstream/release-1.18
 	var invocation protos.ActivityInvocation
 	if err := reminder.Data.UnmarshalTo(&invocation); err != nil {
 		var legacy backend.HistoryEvent
@@ -221,6 +194,8 @@ func (a *activity) handleReminder(ctx context.Context, reminder *actorapi.Remind
 	switch {
 	case errors.Is(err, actorerrors.ErrNoCapacity):
 		log.Debugf("%s: no free activity slot for pull delivery of '%s'; the scheduler queues it again", a.actorID, reminder.Name)
+	case errors.Is(err, errResultForOtherExecution):
+		log.Debugf("%s: the workflow dropped the result '%s' waited on as another execution's; the reminder runs it again", a.actorID, reminder.Name)
 	case errors.Is(err, context.Canceled):
 		log.Warnf("%s: received cancellation signal while waiting for activity execution '%s'", a.actorID, reminder.Name)
 	case errors.Is(err, context.DeadlineExceeded), wferrors.IsRecoverable(err):

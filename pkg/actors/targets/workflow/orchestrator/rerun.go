@@ -39,13 +39,9 @@ import (
 	"github.com/dapr/durabletask-go/backend/runtimestate"
 )
 
-<<<<<<< HEAD
 // forkWorkflowHistory forks this instance's history into the rerun's new
 // instance, and reports whether a fallback host staged the rerun there.
 func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, meta map[string]*internalsv1pb.ListStringValue) (bool, error) {
-=======
-func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, meta map[string]*internalsv1pb.ListStringValue) error {
->>>>>>> upstream/release-1.18
 	var rerunReq backend.RerunWorkflowFromEventRequest
 	if err := proto.Unmarshal(request, &rerunReq); err != nil {
 		return false, fmt.Errorf("failed to unmarshal rerun workflow request: %w", err)
@@ -57,7 +53,7 @@ func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, 
 	}
 
 	if state == nil {
-		defer o.deactivate(o)
+		defer o.deactivate(o, deactivationReasonWorkflowDriven)
 		return false, status.Errorf(codes.NotFound, "workflow instance does not exist with ID '%s'", o.actorID)
 	}
 
@@ -73,15 +69,7 @@ func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, 
 		return false, status.Errorf(codes.FailedPrecondition, "'%s': cannot rerun a workflow that failed history tamper detection", o.actorID)
 	}
 
-	// A tombstoned workflow (unsigned tamper marker at the end of history) is
-	// loaded with signature verification bypassed so its FAILED status stays
-	// readable. Its history is untrusted and must not seed a new instance,
-	// which would sign the forged events with this app's key and act on them.
-	if state.HasTamperMarker() {
-		return status.Errorf(codes.FailedPrecondition, "'%s': cannot rerun a workflow that failed history tamper detection", o.actorID)
-	}
-
-	if len(ometa.ParentInstanceId) > 0 {
+	if len(ometa.GetParentInstanceId()) > 0 {
 		return false, status.Errorf(codes.InvalidArgument, "'%s': cannot rerun from child-workflows", o.actorID)
 	}
 
@@ -92,14 +80,7 @@ func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, 
 		return false, status.Errorf(codes.PermissionDenied, "'%s': app '%s' cannot rerun the built-in workflow '%s'", o.actorID, callerAppID, ometa.GetName())
 	}
 
-	// A rerun replaces the input of the event it starts from. For a workflow
-	// daprd implements, that would let another app have it run with an input
-	// the checks inside the workflow never saw.
-	if callerAppID := workflowacl.CallerAppID(meta); callerAppID != "" && callerAppID != o.appID && strings.HasPrefix(ometa.GetName(), common.ReservedNamePrefix) {
-		return status.Errorf(codes.PermissionDenied, "'%s': app '%s' cannot rerun the built-in workflow '%s'", o.actorID, callerAppID, ometa.GetName())
-	}
-
-	defer o.deactivate(o)
+	defer o.deactivate(o, deactivationReasonWorkflowDriven)
 
 	fork := fork.New(fork.Options{
 		InstanceID:                 o.actorID,
@@ -113,7 +94,7 @@ func (o *orchestrator) forkWorkflowHistory(ctx context.Context, request []byte, 
 		TargetEventID: int32(rerunReq.GetEventID()),
 
 		OverwriteInput: rerunReq.GetOverwriteInput(),
-		Input:          rerunReq.Input,
+		Input:          rerunReq.GetInput(),
 		OldState:       state,
 	})
 
@@ -255,7 +236,7 @@ func (o *orchestrator) rerunWorkflowInstanceRequest(ctx context.Context, request
 	if err = errors.Join(
 		o.callChildWorkflows(ctx, startedEvent.GetName(), startedEvent.GetWorkflowInstance().GetExecutionId().GetValue(), o.childStartPriority(startedEvent), childWFs, outgoingChildPropHist, true),
 		actErr,
-		o.createTimers(ctx, timers, newState.Generation, startedEvent.GetName(), startedEvent.GetPriority()),
+		o.createTimers(ctx, timers, newState.Generation, startedEvent.GetName()),
 	); err != nil {
 		return err
 	}
