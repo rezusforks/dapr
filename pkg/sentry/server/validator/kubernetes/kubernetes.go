@@ -20,7 +20,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lestrrat-go/jwx/v2/jwt"
+	"github.com/lestrrat-go/jwx/v3/jwt"
 	"github.com/spiffe/go-spiffe/v2/spiffeid"
 	kauthapi "k8s.io/api/authentication/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -103,7 +103,6 @@ func New(opts Options) (validator.Validator, error) {
 		return nil, err
 	}
 
-<<<<<<< HEAD
 	podSelector, err := labels.Parse(injectorConsts.SidecarInjectedLabel)
 	if err != nil {
 		return nil, err
@@ -117,9 +116,6 @@ func New(opts Options) (validator.Validator, error) {
 			},
 		},
 	})
-=======
-	cache, err := cache.New(opts.RestConfig, cache.Options{Scheme: scheme})
->>>>>>> upstream/release-1.18
 	if err != nil {
 		return nil, err
 	}
@@ -189,12 +185,8 @@ func (k *kubernetes) Validate(ctx context.Context, req *sentryv1pb.SignCertifica
 	if err != nil {
 		return validator.ValidateResult{}, fmt.Errorf("failed to parse Kubernetes token: %s", err)
 	}
-	claimsT, ok := ptoken.Get("kubernetes.io")
-	if !ok {
-		return validator.ValidateResult{}, errMissingPodClaim
-	}
-	claims, ok := claimsT.(*k8sClaims)
-	if !ok || len(claims.Pod.Name) == 0 {
+	var claims *k8sClaims
+	if err = ptoken.Get("kubernetes.io", &claims); err != nil || claims == nil || len(claims.Pod.Name) == 0 {
 		return validator.ValidateResult{}, errMissingPodClaim
 	}
 

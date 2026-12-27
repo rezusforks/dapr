@@ -202,8 +202,11 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	connection, ok := s.subscribers[key][msg.SubscriberID]
 	s.lock.RUnlock()
 
+	// A stream that is gone or closing is a closed subscription, not a failed
+	// delivery: the subscription leaves the message for the broker to
+	// redeliver instead of settling it.
 	if !ok {
-		return nil, fmt.Errorf("no streamer subscribed to pubsub %q topic %q", msg.PubSub, msg.SubscriptionTopic)
+		return nil, fmt.Errorf("%w: no streamer subscribed to pubsub %q topic %q", rtpubsub.ErrSubscriptionClosed, msg.PubSub, msg.SubscriptionTopic)
 	}
 
 	if connection.closed.Load() {
@@ -213,7 +216,7 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	select {
 	case <-connection.ready:
 	case <-connection.closeCh:
-		return nil, errors.New("stream closed")
+		return nil, rtpubsub.ErrSubscriptionClosed
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -224,7 +227,6 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	}
 
 	if span != nil {
-<<<<<<< HEAD
 		// Ending a span twice is a no-op, so the send path below still sets
 		// the status first; this only keeps the span ended on the early
 		// return.
@@ -234,18 +236,6 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	ch, cleanup, err := connection.registerPublishResponse(ctx, envelope.GetId())
 	if err != nil {
 		return nil, err
-=======
-		// registerPublishResponse below cannot currently return a nil channel,
-		// so its early return is unreachable; this keeps the span ended if that
-		// ever changes. Ending a span twice is a no-op, so the send path still
-		// sets the status first.
-		defer span.End()
-	}
-
-	ch, cleanup := connection.registerPublishResponse(envelope.GetId())
-	if ch == nil {
-		return nil, fmt.Errorf("no client stream expecting publish response for id %s ConnectionID%d", envelope.GetId(), connection.connectionID)
->>>>>>> upstream/release-1.18
 	}
 	defer cleanup()
 
@@ -269,6 +259,13 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	}
 
 	if err != nil {
+		select {
+		case <-connection.closeCh:
+			return nil, rtpubsub.ErrSubscriptionClosed
+		case <-connection.stream.Context().Done():
+			return nil, rtpubsub.ErrSubscriptionClosed
+		default:
+		}
 		err = fmt.Errorf("error returned from app while processing pub/sub event %v: %w", msg.CloudEvent[contribpubsub.IDField], rterrors.NewRetriable(err))
 		log.Debug(err)
 		diag.DefaultComponentMonitoring.PubsubIngressEvent(ctx, msg.PubSub, strings.ToLower(string(contribpubsub.Retry)), "", msg.Topic, elapsed)
@@ -282,7 +279,7 @@ func (s *streamer) Publish(ctx context.Context, msg *rtpubsub.SubscribedMessage)
 	case <-ctx.Done():
 		err = ctx.Err()
 	case <-connection.closeCh:
-		err = errors.New("stream closed")
+		err = rtpubsub.ErrSubscriptionClosed
 	}
 	// The client may have acked just before the stream closed.
 	select {

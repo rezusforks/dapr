@@ -160,9 +160,10 @@ func helloWorldCloudEvent(id, topic string) []byte {
 		id, topic)
 }
 
-// PublishCloudEvents delivers one cloud event per ID to daprd on topic, in
-// order. The pluggable component dispatches messages to daprd concurrently, so
-// they are spaced out to keep this order in a bulk subscriber's batch.
+// PublishCloudEvents delivers one cloud event per ID to daprd on topic. The
+// component sends them in order, but daprd dispatches the messages of a
+// pluggable component concurrently, so a subscriber may see them in any order,
+// including within a bulk subscriber's batch.
 func (b *Broker) PublishCloudEvents(t *testing.T, ctx context.Context, topic string, ids ...string) {
 	t.Helper()
 
@@ -183,7 +184,6 @@ func (b *Broker) PublishCloudEvents(t *testing.T, ctx context.Context, topic str
 	}
 }
 
-<<<<<<< HEAD
 // Acks waits for daprd to ack n messages, and returns the error message each
 // was acked with, empty for a successful ack, keyed by message ID.
 func (b *Broker) Acks(t *testing.T, ctx context.Context, n int) map[string]string {
@@ -204,8 +204,6 @@ func (b *Broker) Acks(t *testing.T, ctx context.Context, n int) map[string]strin
 	return acks
 }
 
-=======
->>>>>>> upstream/release-1.18
 // NextPublish waits for daprd to publish a message to the broker and returns
 // the publish request the component received, including its metadata. A bulk
 // publish is received as one publish per entry. The broker must have been

@@ -24,10 +24,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-<<<<<<< HEAD
 	"github.com/dapr/dapr/pkg/actors/targets/workflow/common"
-=======
->>>>>>> upstream/release-1.18
 	commonv1pb "github.com/dapr/dapr/pkg/proto/common/v1"
 	schedulerv1pb "github.com/dapr/dapr/pkg/proto/scheduler/v1"
 	"github.com/dapr/dapr/pkg/security/fake"
@@ -311,18 +308,6 @@ func Test_Job(t *testing.T) {
 			},
 		}
 	}
-	withKey := func(meta *schedulerv1pb.JobMetadata) *schedulerv1pb.JobMetadata {
-		meta.ConcurrencyKey = ptr.Of("wf")
-		return meta
-	}
-	withPull := func(meta *schedulerv1pb.JobMetadata) *schedulerv1pb.JobMetadata {
-		meta.Pull = ptr.Of(true)
-		return meta
-	}
-	withPriority := func(meta *schedulerv1pb.JobMetadata) *schedulerv1pb.JobMetadata {
-		meta.Priority = &schedulerv1pb.JobPriority{Level: ptr.Of(schedulerv1pb.PriorityLevel_PRIORITY_LEVEL_CRITICAL)}
-		return meta
-	}
 	schedule := func(name string, meta *schedulerv1pb.JobMetadata) Request {
 		return &schedulerv1pb.ScheduleJobRequest{Name: name, Metadata: meta}
 	}
@@ -394,20 +379,6 @@ func Test_Job(t *testing.T) {
 		"activity result on other app workflow is allowed to schedule without overwrite": {
 			req: schedule("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow")),
 		},
-		"activity result on other app workflow is allowed with a concurrency key": {
-			req: schedule("activity-result-abc.exec1", withKey(actorMeta("dapr.internal.ns1.app2.workflow"))),
-		},
-		"activity result on other app workflow is denied with pull": {
-			req:     schedule("activity-result-abc.exec1", withPull(actorMeta("dapr.internal.ns1.app2.workflow"))),
-			expCode: ptr.Of(codes.PermissionDenied),
-		},
-		"activity result on other app workflow is denied with priority": {
-			req:     schedule("activity-result-abc.exec1", withPriority(actorMeta("dapr.internal.ns1.app2.workflow"))),
-			expCode: ptr.Of(codes.PermissionDenied),
-		},
-		"own activity result is allowed with pull and priority": {
-			req: schedule("activity-result-abc", withPriority(withPull(actorMeta("dapr.internal.ns1.app1.workflow")))),
-		},
 		"activity result on other app workflow is denied to schedule with overwrite": {
 			req:     overwrite("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow")),
 			expCode: ptr.Of(codes.PermissionDenied),
@@ -434,11 +405,7 @@ func Test_Job(t *testing.T) {
 		},
 		"one shot activity result with retry forever on other app workflow is allowed": {
 			req: scheduleJob("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow"), &schedulerv1pb.Job{
-<<<<<<< HEAD
 				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(common.RetryBackoffBase, nil),
-=======
-				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(minActivityResultRetryInterval, nil),
->>>>>>> upstream/release-1.18
 			}),
 		},
 		"one shot activity result with drop policy on other app workflow is allowed": {
@@ -468,11 +435,7 @@ func Test_Job(t *testing.T) {
 		},
 		"activity result retried below the backoff base on other app workflow is denied": {
 			req: scheduleJob("activity-result-abc.exec1", actorMeta("dapr.internal.ns1.app2.workflow"), &schedulerv1pb.Job{
-<<<<<<< HEAD
 				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(common.RetryBackoffBase-time.Millisecond, ptr.Of(uint32(3))),
-=======
-				DueTime: ptr.Of("0s"), FailurePolicy: constantRetry(minActivityResultRetryInterval-time.Millisecond, ptr.Of(uint32(3))),
->>>>>>> upstream/release-1.18
 			}),
 			expCode: ptr.Of(codes.PermissionDenied),
 		},

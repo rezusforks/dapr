@@ -35,22 +35,7 @@ import (
 	"github.com/dapr/durabletask-go/backend/runtimestate"
 )
 
-<<<<<<< HEAD
 func (o *orchestrator) createWorkflowInstance(ctx context.Context, createWorkflowInstanceRequest *backend.CreateWorkflowInstanceRequest) error {
-=======
-func (o *orchestrator) createWorkflowInstance(ctx context.Context, request []byte) error {
-	return o.createWorkflowInstanceUnique(ctx, request, false)
-}
-
-// createWorkflowInstanceUnique creates the instance. With enforceUnique, an
-// instance already under the ID blocks the create even when it has completed.
-func (o *orchestrator) createWorkflowInstanceUnique(ctx context.Context, request []byte, enforceUnique bool) error {
-	var createWorkflowInstanceRequest backend.CreateWorkflowInstanceRequest
-	if err := proto.Unmarshal(request, &createWorkflowInstanceRequest); err != nil {
-		return fmt.Errorf("failed to unmarshal createWorkflowInstanceRequest: %w", err)
-	}
-
->>>>>>> upstream/release-1.18
 	startEvent := createWorkflowInstanceRequest.GetStartEvent()
 	if es := startEvent.GetExecutionStarted(); es == nil {
 		return errors.New("invalid execution start event")
@@ -100,12 +85,8 @@ func (o *orchestrator) createWorkflowInstanceUnique(ctx context.Context, request
 	}
 
 	// orchestration already existed: create instance only if previous one is completed
-<<<<<<< HEAD
 	return o.createIfCompleted(ctx, o.rstate, state, startEvent, propagatedHistory,
 		createWorkflowInstanceRequest.GetEnforceUniqueInstanceId())
-=======
-	return o.createIfCompleted(ctx, o.rstate, state, startEvent, propagatedHistory, enforceUnique)
->>>>>>> upstream/release-1.18
 }
 
 func (o *orchestrator) createIfCompleted(ctx context.Context, rs *backend.WorkflowRuntimeState, state *wfenginestate.State, startEvent *backend.HistoryEvent, propagatedHistory *protos.PropagatedHistory, enforceUnique bool) error {
@@ -170,26 +151,15 @@ func (o *orchestrator) createIfCompleted(ctx context.Context, rs *backend.Workfl
 	}
 
 	// The create asked for instance ID uniqueness: a completed instance blocks
-<<<<<<< HEAD
 	// recreation just like an active one. The recovery paths above stay honoured
 	// regardless, as they are idempotent retries of the same create, not new
 	// creates. So does the replay of the creation that produced a completed
 	// child, handled below: a retry whose first reply was lost must not fail
 	// the parent's task.
-=======
-	// recreation just like an active one. The recovery paths above stay
-	// honoured, as they are idempotent retries of the same create. So does the
-	// replay of the creation that produced a completed child, handled below:
-	// a retry whose first reply was lost must not fail the parent's task.
->>>>>>> upstream/release-1.18
 	if enforceUnique {
 		if same, _ := o.isSameParentCreation(state, startEvent); !same {
 			return status.Errorf(codes.AlreadyExists, "a workflow with ID '%s' already exists and the create enforces instance ID uniqueness", o.actorID)
 		}
-	}
-
-	if o.activityResultAwaited.Load() {
-		return fmt.Errorf("a terminated workflow with ID '%s' is already awaiting an activity result", o.actorID)
 	}
 
 	// The parent re-dispatching the creation that produced this instance (a
@@ -209,9 +179,17 @@ func (o *orchestrator) createIfCompleted(ctx context.Context, rs *backend.Workfl
 		if err := o.signAndSaveState(ctx, state); err != nil {
 			return err
 		}
-		started := o.getExecutionStartedEvent(state)
-		return o.assertParentNotifyReminder(started.GetName(), started.GetPriority())
+		return o.assertParentNotifyReminder(o.getExecutionStartedEvent(state).GetName())
 	}
+	// The instance ID is reused below, so refuse while an activity result of
+	// the completed instance is still outstanding: the new instance would
+	// receive it. This is checked after the same-parent replay above, which
+	// reuses nothing. Refusing the replay would fail the parent's turn on
+	// every retry if the awaited result never arrives.
+	if o.activityResultAwaited.Load() {
+		return fmt.Errorf("a terminated workflow with ID '%s' is already awaiting an activity result", o.actorID)
+	}
+
 	// A later execution of the parent the completion is owed to (it continued
 	// as new) drops that completion as a straggler, so its create is the
 	// acknowledgement: the reset below clears the marker. Waiting for the

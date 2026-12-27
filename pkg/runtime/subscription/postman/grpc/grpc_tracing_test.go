@@ -68,11 +68,7 @@ func TestDeliverBulkTracing(t *testing.T) {
 		return &postman.DeliverBulkRequest{
 			BulkSubCallData: &todo.BulkSubscribeCallData{
 				BulkResponses:   &bulkResponses,
-<<<<<<< HEAD
 				BulkSubDiag:     bulkSubDiag,
-=======
-				BulkSubDiag:     &bulkSubDiag,
->>>>>>> upstream/release-1.18
 				EntryIdIndexMap: &entryIDIndexMap,
 				PsName:          "testpubsub",
 				Topic:           bulkTracingTopic,
